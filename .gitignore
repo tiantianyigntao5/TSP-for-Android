@@ -1,0 +1,39 @@
+# local build output and release caches
+/build/
+/dist/
+/out/
+/release/
+/android/build/
+/android/.gradle/
+/android/local.properties
+
+# generated release artifacts (kept out of the source repository)
+/列车贪吃派对-本地版-*.apk
+/列车贪吃派对-本地网页版.html
+/预览.png
+/SHA256SUMS.txt
+
+# local signing material — never commit
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.idsig
+
+# dependencies / runtime caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# logs and scratch files
+*.log
+*.tmp
+*.pid
+*.class
+*.dex

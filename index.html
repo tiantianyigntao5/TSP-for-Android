@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>列车贪吃派对 · 本地离线版</title>
+  <link rel="icon" href="assets/img/card_cake.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <section id="screen-start" class="screen start-screen">
+    <div class="start-content">
+      <div class="start-art">
+        <img src="assets/img/share_left.jpg" alt="列车贪吃派对角色插画">
+        <div class="start-ribbon">本地离线复刻</div>
+      </div>
+      <div class="start-panel">
+        <div class="start-logo-wrap">
+          <img class="start-logo" src="assets/img/logo_crop.png" alt="列车贪吃派对">
+          <span class="logo-local-tag">本地离线版</span>
+        </div>
+        <div class="start-kicker">星穹列车午后 · 蛋糕 · 搭伙 · 背刺</div>
+        <ul class="start-feats">
+          <li><b>11</b> 位伙伴任选 5 位</li>
+          <li><b>13</b> 种卡牌与角色技能</li>
+          <li><b>0</b> 联网 · 无登录 · 无 AI 对话</li>
+        </ul>
+        <div class="start-buttons">
+          <button id="btn-start" class="btn btn-primary">开始派对</button>
+          <div class="start-secondary">
+            <button id="btn-start-rules" class="btn btn-ghost">规则说明</button>
+            <button id="btn-replays" class="btn btn-ghost">对局回放</button>
+          </div>
+        </div>
+        <button class="btn btn-text sound-toggle" data-sound-toggle>音乐：开</button>
+        <p class="disclaimer">非官方粉丝复刻作品，仅供个人学习交流。素材版权归米哈游所有。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-replays" class="screen replay-library-screen hidden">
+    <header class="library-top">
+      <div class="library-heading">
+        <img src="assets/img/logo_crop.png" alt="">
+        <div>
+          <div class="library-title">对局回放</div>
+          <div id="replay-library-sub" class="library-sub">最近 20 局 · 本机保存</div>
+        </div>
+      </div>
+      <div class="library-top-actions">
+        <button id="btn-library-clear" class="btn btn-ghost small">清空全部</button>
+        <button id="btn-library-home" class="btn btn-ghost small">‹ 首页</button>
+      </div>
+    </header>
+    <main id="replay-library-list" class="replay-library-list"></main>
+  </section>
+
+  <section id="screen-pick" class="screen pick-screen hidden">
+    <header class="pick-top">
+      <button id="btn-pick-home" class="btn btn-ghost small">‹ 首页</button>
+      <div class="pick-heading">
+        <img src="assets/img/logo_crop.png" alt="">
+        <div>
+          <div class="pick-title">邀请伙伴</div>
+          <div class="pick-sub">选择 5 位角色加入本局，开始后不可更换</div>
+        </div>
+      </div>
+      <div class="pick-top-right">
+        <span id="pick-count" class="pick-count">已邀请 0/5</span>
+        <button id="btn-random" class="btn btn-ghost small">随机邀请</button>
+      </div>
+    </header>
+    <main class="pick-main">
+      <section class="pick-roster">
+        <div id="hero-grid" class="hero-grid"></div>
+      </section>
+      <aside class="pick-side">
+        <div class="side-scroll">
+          <h2 class="side-title">已邀伙伴 <span id="pick-count-side">0/5</span></h2>
+          <div id="team-slots" class="team-slots"></div>
+          <div class="box-pick">
+            <div class="box-pick-head">
+              <h3>妙妙盒</h3>
+              <span id="box-count">0/3</span>
+              <button id="btn-box" class="btn btn-ghost tiny">调整</button>
+            </div>
+            <div id="box-chips" class="box-chips"></div>
+          </div>
+          <div class="gender-pick">
+            <span>代表角色</span>
+            <button class="gender-btn" data-gender="female">星</button>
+            <button class="gender-btn" data-gender="male">穹</button>
+          </div>
+          <button id="btn-enter" class="btn btn-primary wide">进入对局</button>
+          <p class="pick-note">纯本地单机 · 无 AI 对话 · 无 AI 生成话术</p>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <section id="screen-battle" class="screen battle-screen hidden">
+    <header class="battle-top">
+      <div class="battle-brand">
+        <img src="assets/img/logo_crop.png" alt="">
+        <span>列车贪吃派对</span>
+        <span class="tag">本地版</span>
+      </div>
+      <div class="battle-meta">
+        <span id="round-label"></span>
+        <span id="phase-label"></span>
+      </div>
+      <div class="battle-actions">
+        <button id="btn-rules" class="btn btn-ghost tiny">规则</button>
+        <button id="btn-log" class="btn btn-ghost tiny">战报</button>
+        <button class="btn btn-ghost tiny sound-toggle" data-sound-toggle>音乐</button>
+        <button id="btn-quit" class="btn btn-ghost tiny">退出</button>
+      </div>
+    </header>
+    <main class="battle-body">
+      <div class="battle-stage">
+        <div id="seats" class="seats"></div>
+        <div id="table-zone" class="table-zone">
+          <img class="table-art" src="assets/img/table.png" alt="">
+          <div class="table-center">
+            <div id="center-title" class="center-title"></div>
+            <div id="center-sub" class="center-sub"></div>
+          </div>
+          <div id="played-card" class="played-card hidden" aria-hidden="true"></div>
+          <div id="deck-info" class="deck-info"></div>
+          <div id="rule-badge" class="rule-badge hidden"></div>
+        </div>
+      </div>
+      <aside id="log-panel" class="log-panel">
+        <div class="log-title">战报</div>
+        <div id="log-list" class="log-list"></div>
+      </aside>
+    </main>
+    <footer class="player-area">
+      <div id="player-card" class="player-card"></div>
+      <div class="player-play">
+        <div class="action-bar">
+          <div id="action-info" class="action-info"></div>
+          <div class="action-buttons">
+            <button id="btn-use" class="btn btn-primary small hidden">使用</button>
+            <button id="btn-cancel-card" class="btn btn-ghost small hidden">取消</button>
+            <button id="btn-end" class="btn btn-primary small">结束回合</button>
+          </div>
+        </div>
+        <div class="box-line">
+          <span class="box-label">妙妙盒</span>
+          <div id="box-list" class="box-list"></div>
+        </div>
+        <div id="hand-scroll" class="hand-scroll"><div id="hand-list" class="hand-list"></div></div>
+      </div>
+    </footer>
+  </section>
+
+  <section id="screen-result" class="screen result-screen hidden">
+    <div id="result-content" class="result-content"></div>
+  </section>
+
+  <section id="screen-replay" class="screen replay-screen hidden">
+    <header class="replay-top">
+      <div class="replay-heading">对局回放<span id="replay-meta" class="replay-meta"></span></div>
+      <div class="replay-modes" role="tablist" aria-label="回放模式">
+        <button id="replay-mode-visual" class="btn btn-ghost tiny active" data-replay-mode="visual">画面</button>
+        <button id="replay-mode-timeline" class="btn btn-ghost tiny" data-replay-mode="timeline">时间线</button>
+      </div>
+      <div id="replay-playback" class="replay-playback">
+        <button id="replay-prev" class="btn btn-ghost tiny" aria-label="上一帧">‹</button>
+        <button id="replay-play" class="btn btn-primary tiny" aria-label="播放或暂停">▶</button>
+        <button id="replay-next" class="btn btn-ghost tiny" aria-label="下一帧">›</button>
+        <button id="replay-speed" class="btn btn-ghost tiny" aria-label="播放速度">1×</button>
+        <span id="replay-counter" class="replay-counter"></span>
+        <input id="replay-slider" class="replay-slider" type="range" min="0" max="0" value="0" step="1" aria-label="回放进度">
+      </div>
+      <div id="replay-timeline-hint" class="replay-timeline-hint hidden">点击任意记录跳转到对应画面</div>
+      <button id="replay-close" class="btn btn-ghost tiny">返回结算</button>
+    </header>
+    <main class="replay-main">
+      <div id="replay-frame" class="replay-frame battle-screen"></div>
+      <div id="replay-timeline" class="replay-timeline hidden"></div>
+    </main>
+  </section>
+
+  <div id="modal-root" class="modal-root hidden"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <div id="rotate-hint" class="rotate-hint">建议横屏游玩，体验更佳</div>
+</div>
+<audio id="bgm" loop preload="auto"></audio>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
