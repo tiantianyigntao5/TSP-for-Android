@@ -173,6 +173,7 @@
 
     makePlayer(cfg) {
       const hero = cfg.isHuman ? DATA.PLAYER_HERO : DATA.HEROES[cfg.heroId];
+      const maxHp = (hero && hero.maxHp) || 4;
       const p = {
         id: cfg.id,
         index: this.players.length,
@@ -180,7 +181,7 @@
         isHuman: !!cfg.isHuman,
         heroId: cfg.heroId,
         hero: hero,
-        hp: 4, maxHp: 4,
+        hp: maxHp, maxHp: maxHp,
         alive: true,
         dying: false,
         hand: [],
@@ -192,6 +193,7 @@
         betBonus: 0,
         betSkipNextTurn: false,
         transformDrawTurn: -1,
+        marchTransformed: false,
         lostYaoguangBuff: false,
         sparkleClue: null,
         stats: { damageDealt: 0, cardsPlayed: 0, turns: 0 }
@@ -318,6 +320,7 @@
       if (p.isHuman) {
         return p.hero['full' + (this.humanGender === 'male' ? 'Male' : 'Female')];
       }
+      if (p.heroId === 'evernight') return assetUrl('assets/img/portrait_evernight.png');
       return assetUrl('assets/img/full_' + p.heroId + '.png');
     }
 
@@ -782,6 +785,8 @@
       host.heroId = 'sparkle';
       host.hero = DATA.HEROES.sparkle;
       host.name = DATA.HEROES.sparkle.name;
+      host.maxHp = DATA.HEROES.sparkle.maxHp || host.maxHp;
+      if (host.hp > host.maxHp) host.hp = host.maxHp;
 
       if (oldHeroId === 'sunday' && this.globals.rule
         && this.globals.rule.sourceId === host.id) {
@@ -1009,7 +1014,7 @@
     }
 
     async discardPhase(p) {
-      const marchRest = p.heroId === 'march7th' || p.allySkill === 'marchRest';
+      const marchRest = p.heroId === 'march7th' || p.heroId === 'evernight' || p.allySkill === 'marchRest';
       if (marchRest && !p.flags.damageDealt) {
         this.log(`${p.name} 的【少吃碳水化合物】生效：跳过弃牌阶段并摸 1 张牌。`, 'good');
         this.drawCards(p, 1, 'skill');
@@ -1264,6 +1269,81 @@
       }
       this._resolution = null;
       this.bump();
+      if (zone === 'hand' && p.alive && !this.over) {
+        await this.maybeMarchReplay(p, card, targetId, opts);
+      }
+    }
+
+    async maybeMarchReplay(actor, card, targetId, opts) {
+      if (this.over || !actor || !actor.alive || !card) return;
+      if (this.phase !== 'play' || this.currentId !== actor.id) return;
+      const march = this.players.find((q) => q.alive && q.id !== actor.id
+        && (q.heroId === 'march7th' || q.heroId === 'evernight'));
+      if (!march || march.hand.length < 2) return;
+      const kind = opts && opts.asKind ? opts.asKind : card.kind;
+      if (!this.marchReplayAllowed(actor, march, kind, targetId)) return;
+      const meta = DATA.CARDS[kind];
+      // 三月七的 AI 给开拓者或自己的搭子续杯，且不会重放会直接伤及自己/搭子的牌。
+      const picks = march.hand.slice()
+        .sort((a, b) => cardValue(a.kind) - cardValue(b.kind))
+        .slice(0, 2);
+      picks.forEach((c) => this.removeCard(march, c, 'hand', 'discard'));
+      this.log(`${march.name} 的【师父，请续杯】：弃置 2 张手牌，令 ${actor.name} 视作再次使用【${meta.name}】。`, 'skill');
+      this.emit('skillApplied', {
+        sourceId: march.id, sourceName: march.name, targetIds: [actor.id],
+        skillName: '师父，请续杯', key: 'march_replay'
+      });
+      this.bump();
+      await this.replayActiveCard(actor, kind, targetId);
+    }
+
+    marchReplayAllowed(actor, march, kind, targetId) {
+      const meta = DATA.CARDS[kind];
+      if (!meta || meta.response) return false;
+      if (!(actor.isHuman || actor.id === march.partnerId)) return false;
+      if (kind === 'feast') return false;
+      if (kind === 'cake' && actor.hp >= actor.maxHp) return false;
+      if (kind === 'surprise_box' && this.deck.length === 0 && this.discard.length === 0) return false;
+      const needsTarget = meta.target === 'other' || meta.target === 'selfOrOther';
+      const target = targetId ? this.byId[targetId] : null;
+      if (needsTarget) {
+        if (!target || !target.alive) return false;
+        if (target.id === march.id) return false;
+        if (march.partnerId && target.id === march.partnerId) return false;
+        if (kind === 'grab' && target.hand.length === 0) return false;
+        if (EAT_TYPES.has(kind)
+          && (target.heroId === 'aventurine' || target.allySkill === 'emptyHandGuard')
+          && target.hand.length === 0) return false;
+      }
+      return true;
+    }
+
+    async replayActiveCard(actor, kind, targetId) {
+      if (this.over || !actor || !actor.alive) return;
+      const meta = DATA.CARDS[kind];
+      if (!meta) return;
+      const target = targetId ? this.byId[targetId] : null;
+      if ((meta.target === 'other' || meta.target === 'selfOrOther') && (!target || !target.alive)) return;
+      const replayCard = { kind: kind, color: meta.color };
+      const targetText = target ? `，目标：${target.name}` : '';
+      this.emit('cardPlayed', {
+        actorId: actor.id, actorName: actor.name, isHuman: !!actor.isHuman,
+        cardKind: kind, zone: 'hand', targetId: target ? target.id : null,
+        targetName: target ? target.name : null, asKind: null,
+        response: false, replay: true
+      });
+      this.log(`${actor.name} 视作再次使用【${meta.name}】${targetText}。`, 'card');
+      this._resolution = { actorId: actor.id, damagedOpponents: new Set(), finalDuelAtStart: this.finalDuelActive() };
+      this.bump();
+      await this.sleep(PACE.card);
+      if (actor.alive && !this.over) {
+        await this.resolveActiveEffect(actor, replayCard, targetId, { replay: true });
+        if (actor.alive && !this.over) {
+          await this.finishCardResolution(actor, meta, this._resolution, { replay: true });
+        }
+      }
+      this._resolution = null;
+      this.bump();
     }
 
     shouldGuijiReplace(p, card, zone, mode) {
@@ -1441,10 +1521,64 @@
       }
       this.bump();
       await this.sleep(PACE.hurt);
+      if (target.alive && target.hp === 1) {
+        await this.maybeTransformMarch7th(target);
+      }
       if (target.hp <= 0) {
         await this.handleDying(target);
       }
       return lost;
+    }
+
+    chooseMarchTransformTargets(p) {
+      const chosen = [];
+      const excluded = [];
+      if (p.partnerId) excluded.push(p.partnerId);
+      for (let i = 0; i < 3; i++) {
+        const targetId = this.aiChooseTarget(p, 'eat', { excludeIds: excluded });
+        if (!targetId) break;
+        chosen.push(targetId);
+        excluded.push(targetId);
+      }
+      return chosen;
+    }
+
+    async maybeTransformMarch7th(p) {
+      if (this.over || !p || !p.alive || p.heroId !== 'march7th'
+        || p.marchTransformed || p.hp !== 1) return false;
+      const evernight = DATA.HEROES.evernight;
+      if (!evernight) return false;
+      p.marchTransformed = true;
+      const oldName = p.name;
+      p.heroId = evernight.id;
+      p.hero = evernight;
+      p.name = evernight.name;
+      this.log(`${oldName} 只剩最后 1 点小点心，变身为【长夜月】，发动登场技！`, 'warn');
+      this.emit('skillApplied', {
+        sourceId: p.id, sourceName: p.name, targetIds: [p.id],
+        skillName: '长夜月', key: 'evernight_transform'
+      });
+      this.bump();
+      const targets = this.chooseMarchTransformTargets(p);
+      const outerResolution = this._resolution;
+      this._resolution = null;
+      try {
+        for (const targetId of targets) {
+          if (this.over || !p.alive) break;
+          const target = this.byId[targetId];
+          if (!target || !target.alive) continue;
+          this.log(`${p.name} 的登场技：视为对 ${target.name} 使用一张基础【吃】。`, 'warn');
+          this.emit('skillApplied', {
+            sourceId: p.id, sourceName: p.name, targetIds: [targetId],
+            skillName: '长夜月', key: 'evernight_entry'
+          });
+          await this.resolveEatCard(p, { kind: 'eat' }, targetId);
+        }
+      } finally {
+        this._resolution = outerResolution;
+      }
+      this.bump();
+      return true;
     }
 
     async resolveSparkleInsurance(target, source) {

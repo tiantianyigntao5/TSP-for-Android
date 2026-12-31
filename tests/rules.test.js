@@ -82,7 +82,7 @@ async function testCuteEscapeProtectOther() {
   human.hand.push(g.makeCard('cute_escape'));
   g.hooks.choose = responseHook(prompts, 'use');
   await g.resolveActiveEffect(source, g.makeCard('foodie_duel'), subject.id, {});
-  assert(subject.hp === 4, 'foodie_duel on other: target must be protected');
+  assert(subject.hp === subject.maxHp, 'foodie_duel on other: target must be protected');
   assert(human.hand.length === 0, 'protect other: cute_escape consumed');
   const asks = prompts.filter((p) => p.kind === 'cuteEscape');
   assert(asks.length >= 1 && asks[0].message.indexOf(subject.name) >= 0, 'protect other: prompt should name the subject');
@@ -98,7 +98,7 @@ async function testCuteEscapeAiSelfProtection() {
   const prompts = [];
   g.hooks.choose = responseHook(prompts, 'use');
   await g.resolveActiveEffect(source, g.makeCard('foodie_duel'), subject.id, {});
-  assert(subject.hp === 4, 'AI self protection: AI subject must be protected');
+  assert(subject.hp === subject.maxHp, 'AI self protection: AI subject must be protected');
   assert(prompts.filter((p) => p.kind === 'cuteEscape').length === 0, 'AI self protection: human must not be prompted after subject counters');
 }
 
@@ -261,7 +261,7 @@ async function testCakeActiveAndDying() {
   const g = makeGame();
   clearHands(g);
   g.humanCanAct = true;
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   g.players[1].hp = 3;
   const cake = g.makeCard('cake');
   g.human.hand = [cake];
@@ -280,7 +280,7 @@ async function testCakeActiveAndDying() {
   // 濒死：有自救的玩家先自救；没有自救时其他玩家可以救援。
   const g2 = makeGame();
   clearHands(g2);
-  g2.players.forEach((p) => { p.hp = 4; });
+  g2.players.forEach((p) => { p.hp = p.maxHp; });
   const target = g2.players[1];
   target.hp = 0;
   target.hand = [g2.makeCard('cake')];
@@ -296,7 +296,7 @@ async function testCakeActiveAndDying() {
 
   const g3 = makeGame();
   clearHands(g3);
-  g3.players.forEach((p) => { p.hp = 4; });
+  g3.players.forEach((p) => { p.hp = p.maxHp; });
   const target3 = g3.players[1];
   target3.hp = 0;
   g3.human.hand = [g3.makeCard('cake')];
@@ -311,7 +311,7 @@ async function testCakeActiveAndDying() {
 async function testCuteEscapeCounterChainSourceAI() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const human = g.human;
   const source = g.players[1];
   human.hand = [g.makeCard('cute_escape')];
@@ -329,7 +329,7 @@ async function testCuteEscapeCounterChainSourceAI() {
 async function testCuteEscapeCounterChainHumanSource() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const human = g.human;
   const opponent = g.players[1];
   human.hand = [g.makeCard('cute_escape'), g.makeCard('cute_escape')];
@@ -349,7 +349,7 @@ async function testCuteEscapeCounterChainHumanSource() {
 async function testDuelTargetActsFirst() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   g.humanCanAct = true;
   const target = g.players[1];
   target.hand = [g.makeCard('eat')];
@@ -364,7 +364,7 @@ async function testDuelTargetActsFirst() {
 async function testAoeTargetOrderAndResponseTypes() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const source = g.players[1];
   const order = [];
   g.tryCuteEscape = async (subject) => { order.push(subject.index); return false; };
@@ -373,22 +373,22 @@ async function testAoeTargetOrderAndResponseTypes() {
   // 群体事件所需响应牌必须正确：饼从天降要【吃】，暴风吸入要【护】。
   const g2 = makeGame();
   clearHands(g2);
-  g2.players.forEach((p) => { p.hp = 4; });
+  g2.players.forEach((p) => { p.hp = p.maxHp; });
   g2.players[1].hand = [g2.makeCard('guard')];
   g2.players[2].hand = [g2.makeCard('eat')];
   g2.hooks.choose = responseHook([], 'use');
   await g2.resolveActiveEffect(g2.human, g2.makeCard('cookie_shower'), null, {});
   assert(g2.players[1].hp === 3, 'cookie_shower: guard cannot answer a eat requirement');
-  assert(g2.players[2].hp === 4, 'cookie_shower: eat answers the requirement');
+  assert(g2.players[2].hp === g2.players[2].maxHp, 'cookie_shower: eat answers the requirement');
   const g3 = makeGame();
   clearHands(g3);
-  g3.players.forEach((p) => { p.hp = 4; });
+  g3.players.forEach((p) => { p.hp = p.maxHp; });
   g3.players[1].hand = [g3.makeCard('eat')];
   g3.players[2].hand = [g3.makeCard('guard')];
   g3.hooks.choose = responseHook([], 'use');
   await g3.resolveActiveEffect(g3.human, g3.makeCard('devour_storm'), null, {});
   assert(g3.players[1].hp === 3, 'devour_storm: eat cannot answer a guard requirement');
-  assert(g3.players[2].hp === 4, 'devour_storm: guard answers the requirement');
+  assert(g3.players[2].hp === g3.players[2].maxHp, 'devour_storm: guard answers the requirement');
 }
 
 function testAiDoesNotWasteCakeOnPartnerOrNoEffectCards() {
@@ -418,7 +418,7 @@ function testAiDoesNotWasteCakeOnPartnerOrNoEffectCards() {
 async function testSpectatorAfterHumanElimination() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   g.human.hp = 1;
   g.eliminate(g.human);
   assert(!g.over, 'spectator: human elimination must not end the match');
@@ -437,7 +437,7 @@ async function testSpectatorAfterHumanElimination() {
 function testHumanOwnTurnEliminationRelease() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   let released = false;
   g.humanCanAct = true;
   g.humanTurnResolver = () => { released = true; };
@@ -452,7 +452,7 @@ function testHumanOwnTurnEliminationRelease() {
 async function testAllySkillsAndAnytimeSocial() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const firefly = g.players[1];
   const danheng = g.players[2];
   g.setPartner(firefly, danheng);
@@ -492,7 +492,7 @@ async function testAllySkillsAndAnytimeSocial() {
   // Human can invite and release outside their turn.
   const g2 = makeGame();
   clearHands(g2);
-  g2.players.forEach((p) => { p.hp = 4; });
+  g2.players.forEach((p) => { p.hp = p.maxHp; });
   g2.started = true;
   g2.humanCanAct = false;
   g2.rng = () => 0.0001;
@@ -505,7 +505,7 @@ async function testAllySkillsAndAnytimeSocial() {
   // AI can dissolve its own partnership and invite again during its own action.
   const g3 = makeGame();
   clearHands(g3);
-  g3.players.forEach((p) => { p.hp = 4; });
+  g3.players.forEach((p) => { p.hp = p.maxHp; });
   g3.rng = () => 0.0001;
   const aiA = g3.players[1];
   const aiB = g3.players[2];
@@ -526,7 +526,7 @@ async function testJudgmentPhaseAndGuiji() {
     sleep: () => { phases.push(phaseGame ? phaseGame.phase : ''); return Promise.resolve(); }
   });
   clearHands(phaseGame);
-  phaseGame.players.forEach((p) => { p.hp = 4; });
+  phaseGame.players.forEach((p) => { p.hp = p.maxHp; });
   phaseGame.currentIndex = 1;
   phaseGame.currentId = phaseGame.players[1].id;
   await phaseGame.runTurn(phaseGame.players[1]);
@@ -535,7 +535,7 @@ async function testJudgmentPhaseAndGuiji() {
   // Active Guiji replacement: judgment card replaces the played card.
   const g = makeGame(['guiji', 'firefly', 'danheng', 'march7th', 'sunday']);
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const guiji = g.players[1];
   guiji.hand = [g.makeCard('eat')];
   g.deck = [g.makeCard('cake'), g.makeCard('cake'), g.makeCard('surprise_box')];
@@ -548,13 +548,13 @@ async function testJudgmentPhaseAndGuiji() {
   // Defensive Guiji replacement: incoming eat is replaced by the judgment card.
   const g2 = makeGame(['guiji', 'firefly', 'danheng', 'march7th', 'sunday']);
   clearHands(g2);
-  g2.players.forEach((p) => { p.hp = 4; });
+  g2.players.forEach((p) => { p.hp = p.maxHp; });
   const guiji2 = g2.players[1];
   const attacker = g2.players[2];
   attacker.hand = [g2.makeCard('eat')];
   g2.deck = [g2.makeCard('cake'), g2.makeCard('cake'), g2.makeCard('surprise_box')];
   await g2.useActiveCard(attacker, attacker.hand[0], 'hand', guiji2.id, {});
-  assert(guiji2.hp === 4, 'judgment: Guiji defense should cancel incoming loss');
+  assert(guiji2.hp === guiji2.maxHp, 'judgment: Guiji defense should cancel incoming loss');
   assert(guiji2.hand.length === 0, 'judgment: defensive flipped surprise box should not benefit Guiji');
   assert(attacker.hand.length === 2, 'judgment: attacker should resolve the defensive flipped surprise box');
   assert(g2.logs.some((l) => l.text.indexOf('判定牌：【惊喜盲盒】') >= 0), 'judgment: defense should reveal judgment card');
@@ -562,13 +562,13 @@ async function testJudgmentPhaseAndGuiji() {
   // Group event defense: Guiji is one of the effect targets of an AOE card.
   const g3 = makeGame(['guiji', 'firefly', 'danheng', 'march7th', 'sunday']);
   clearHands(g3);
-  g3.players.forEach((p) => { p.hp = 4; });
+  g3.players.forEach((p) => { p.hp = p.maxHp; });
   const guiji3 = g3.players[1];
   const caster = g3.players[2];
   caster.hand = [g3.makeCard('cookie_shower')];
   g3.deck = [g3.makeCard('cake'), g3.makeCard('cake'), g3.makeCard('surprise_box')];
   await g3.useActiveCard(caster, caster.hand[0], 'hand', null, {});
-  assert(guiji3.hp === 4, 'judgment: group event should trigger Guiji defense');
+  assert(guiji3.hp === guiji3.maxHp, 'judgment: group event should trigger Guiji defense');
   assert(guiji3.hand.length === 0, 'judgment: group event defense should not give Guiji the flipped self-card');
   assert(caster.hand.length === 2, 'judgment: group event defense should resolve top card for its original user');
 
@@ -576,20 +576,20 @@ async function testJudgmentPhaseAndGuiji() {
   // his defensive skill; otherwise he would be effectively invincible.
   const g4 = makeGame(['guiji', 'firefly', 'danheng', 'march7th', 'sunday']);
   clearHands(g4);
-  g4.players.forEach((p) => { p.hp = 4; });
+  g4.players.forEach((p) => { p.hp = p.maxHp; });
   const guiji4 = g4.players[1];
   const attacker4 = g4.players[4];
   attacker4.hand = [g4.makeCard('eat')];
   g4.deck = [g4.makeCard('cake'), g4.makeCard('cake'), g4.makeCard('eat'), g4.makeCard('eat')];
   await g4.useActiveCard(attacker4, attacker4.hand[0], 'hand', guiji4.id, {});
-  assert(guiji4.hp === 3, 'judgment: flipped attack should still hit Guiji');
-  assert(g4.players[2].hp === 4 && g4.players[3].hp === 4, 'judgment: defensive flip should not be redirected');
+  assert(guiji4.hp === guiji4.maxHp - 1, 'judgment: flipped attack should still hit Guiji');
+  assert(g4.players[2].hp === g4.players[2].maxHp && g4.players[3].hp === g4.players[3].maxHp, 'judgment: defensive flip should not be redirected');
   assert(g4.deck.length === 3, 'judgment: defensive flip must not recursively trigger itself');
 
   // Hero Guiji only replaces hand cards; the ally version also allows the box.
   const g5 = makeGame(['guiji', 'firefly', 'danheng', 'march7th', 'sunday']);
   clearHands(g5);
-  g5.players.forEach((p) => { p.hp = 4; });
+  g5.players.forEach((p) => { p.hp = p.maxHp; });
   const guiji5 = g5.players[1];
   const target5 = g5.players[2];
   guiji5.box = [g5.makeCard('eat')];
@@ -604,7 +604,7 @@ async function testJudgmentPhaseAndGuiji() {
 
   const g6 = makeGame(['firefly', 'danheng', 'march7th', 'sunday', 'kafka']);
   clearHands(g6);
-  g6.players.forEach((p) => { p.hp = 4; });
+  g6.players.forEach((p) => { p.hp = p.maxHp; });
   const ally = g6.players[1];
   const target6 = g6.players[2];
   ally.allySkill = 'guijiReplacement';
@@ -612,6 +612,96 @@ async function testJudgmentPhaseAndGuiji() {
   g6.deck = [g6.makeCard('guard'), g6.makeCard('cake'), g6.makeCard('surprise_box')];
   await g6.useActiveCard(ally, ally.box[0], 'box', target6.id, {});
   assert(ally.hand.length === 2, 'judgment: ally Guiji should replace a box card');
+}
+
+async function testOriginalHeroHealth() {
+  const expected = {
+    firefly: 4, aventurine: 4, danheng: 3, silverwolf: 3, blade: 4, kafka: 4,
+    march7th: 4, yaoguang: 3, sunday: 3, huohua: 4, guiji: 3, sparkle: 3, evernight: 4
+  };
+  Object.keys(expected).forEach((id) => {
+    assert(DATA.HEROES[id] && DATA.HEROES[id].maxHp === expected[id],
+      `hp: ${id} should have ${expected[id]} max snacks`);
+  });
+  assert(DATA.PLAYER_HERO.maxHp === 4, 'hp: Trailblazer should have 4 max snacks');
+  const g = new Game({
+    heroIds: ['danheng', 'silverwolf', 'yaoguang', 'sunday', 'guiji'],
+    boxKinds: [],
+    rng: () => 0.5
+  });
+  assert(g.players.slice(1).every((p) => p.hp === 3 && p.maxHp === 3),
+    'hp: 3-snack characters should start at 3/3');
+  assert(!DATA.HERO_LIST.some((h) => h.id === 'evernight'),
+    'hp: 长夜月 must not be selectable');
+  const revealGame = new Game({
+    heroIds: ['huohua', 'firefly', 'danheng', 'march7th', 'sunday'],
+    boxKinds: [],
+    rng: () => 0.0001
+  });
+  const host = revealGame.byId[revealGame.sparkleSecret.hostId];
+  host.hp = 4;
+  revealGame.revealSparkleHost(host);
+  assert(host.heroId === 'sparkle' && host.maxHp === 3 && host.hp === 3,
+    'hp: 花火 should have a 3-snack cap after reveal');
+}
+
+async function testMarchTransformsAtLowHealth() {
+  const g = makeGame();
+  clearHands(g);
+  const human = g.human;
+  const march = g.players.find((p) => p.heroId === 'march7th');
+  g.setPartner(march, human);
+  g.players.forEach((p) => { p.hp = p.maxHp; });
+  march.hp = 2;
+  const before = Object.fromEntries(g.players.map((p) => [p.id, p.hp]));
+  await g.loseHp(march, 1, { source: null, kind: 'skill', eatType: false });
+  assert(march.heroId === 'evernight' && march.name === '长夜月' && march.hp === 1,
+    'march: should transform into 长夜月 at 1 snack');
+  assert(march.marchTransformed === true, 'march: transformation should only happen once');
+  const losses = g.players.filter((p) => p.id !== march.id && p.id !== human.id)
+    .reduce((sum, p) => sum + (before[p.id] - p.hp), 0);
+  assert(losses === 3, 'march: Long Night Moon entrance should use 1 Eat on up to 3 targets');
+  assert(g.human.hp === g.human.maxHp, 'march: her partner should not be chosen as an entrance target');
+  assert(g.human.partnerId === march.id, 'march: transformation should keep partnerships');
+  assert(g.logs.some((l) => l.text.indexOf('长夜月') >= 0 && l.text.indexOf('登场技') >= 0),
+    'march: transformation entrance should be logged');
+  march.flags.damageDealt = false;
+  march.hand = [g.makeCard('eat'), g.makeCard('eat')];
+  g.deck = [g.makeCard('guard')];
+  await g.discardPhase(march);
+  assert(march.hand.length === 3, 'march: 长夜月 should still keep 少吃碳水化合物');
+}
+
+async function testMarchReplaySkill() {
+  const g = makeGame();
+  clearHands(g);
+  const human = g.human;
+  const march = g.players.find((p) => p.heroId === 'march7th');
+  g.phase = 'play';
+  g.currentId = human.id;
+  human.hand = [g.makeCard('surprise_box')];
+  march.hand = [g.makeCard('cake'), g.makeCard('guard')];
+  g.deck = Array.from({ length: 6 }, () => g.makeCard('eat'));
+  await g.useActiveCard(human, human.hand[0], 'hand', null, {});
+  assert(human.hand.length === 4, 'march replay: the card should resolve twice');
+  assert(march.hand.length === 0, 'march replay: 三月七 should discard 2 hand cards');
+  assert(g.logs.some((l) => l.text.indexOf('师父，请续杯') >= 0),
+    'march replay: the skill should be logged');
+  assert(g.logs.some((l) => l.text.indexOf('视作再次使用') >= 0),
+    'march replay: the reused card should be logged');
+
+  const g2 = makeGame();
+  clearHands(g2);
+  const human2 = g2.human;
+  const march2 = g2.players.find((p) => p.heroId === 'march7th');
+  g2.phase = 'play';
+  g2.currentId = human2.id;
+  human2.box = [g2.makeCard('surprise_box')];
+  march2.hand = [g2.makeCard('cake'), g2.makeCard('guard')];
+  g2.deck = Array.from({ length: 4 }, () => g2.makeCard('eat'));
+  await g2.useActiveCard(human2, human2.box[0], 'box', null, {});
+  assert(march2.hand.length === 2, 'march replay: box cards must not trigger the skill');
+  assert(human2.hand.length === 2, 'march replay: box card should still resolve');
 }
 
 async function testSparkleHiddenRoleAndDoll() {
@@ -634,7 +724,7 @@ async function testSparkleHiddenRoleAndDoll() {
     'sparkle: hidden host should be another AI character');
   const originalName = host.name;
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const source = g.players.find((p) => !p.isHuman && p.id !== host.id);
   const loss = await g.loseHp(host, 1, { source, kind: 'eat', eatType: true });
   assert(loss === 0 && host.hp === 4, 'sparkle: hidden host must not lose snacks');
@@ -688,7 +778,7 @@ async function testSparkleFirstRoundIdentification() {
   });
   const host = g.byId[g.sparkleSecret.hostId];
   g.players.forEach((p) => {
-    p.hp = 4;
+    p.hp = p.maxHp;
     p.hand = [g.makeCard('cake')];
     p.box = [];
   });
@@ -762,7 +852,7 @@ async function testSparkleRevealsAtFinalDuelBeforeIdentification() {
 async function testSparkleInsurance() {
   const g = makeGame();
   clearHands(g);
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const insured = g.players[1];
   const eater = g.players[2];
   insured.allySkill = 'surpriseReturn';
@@ -770,13 +860,13 @@ async function testSparkleInsurance() {
   // Event card: discard it and make the eater lose 1 snack.
   g.deck = [g.makeCard('guard'), g.makeCard('surprise_box')];
   await g.loseHp(insured, 1, { source: eater, kind: 'eat', eatType: true });
-  assert(insured.hp === 3 && eater.hp === 3,
+  assert(insured.hp === 3 && eater.hp === eater.maxHp - 1,
     'sparkle insurance: event card should hurt the eater');
 
   // Once per character turn.
   g.deck = [g.makeCard('guard'), g.makeCard('cake')];
   await g.loseHp(insured, 1, { source: eater, kind: 'eat', eatType: true });
-  assert(insured.hp === 2 && eater.hp === 3 && insured.hand.length === 0,
+  assert(insured.hp === 2 && eater.hp === eater.maxHp - 1 && insured.hand.length === 0,
     'sparkle insurance: should trigger only once per turn');
 
   // Non-event: the insured obtains the card; reset turn so it can trigger again.
@@ -784,7 +874,7 @@ async function testSparkleInsurance() {
   g.deck = [g.makeCard('guard'), g.makeCard('cake')];
   await g.loseHp(insured, 1, { source: eater, kind: 'eat', eatType: true });
   assert(insured.hp === 1 && insured.hand.length === 1
-    && insured.hand[0].kind === 'cake' && eater.hp === 3,
+    && insured.hand[0].kind === 'cake' && eater.hp === eater.maxHp - 1,
     'sparkle insurance: non-event card should be gained by the insured');
 }
 
@@ -797,7 +887,7 @@ async function testHumanEliminatedDuringOwnCardResolution() {
   });
   clearHands(g);
   g.hooks.choose = responseHook([], 'pass');
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   const startPromise = g.start();
   const deadline = Date.now() + 5000;
   while (!g.humanCanAct && Date.now() < deadline) await new Promise((r) => setTimeout(r, 2));
@@ -829,7 +919,7 @@ async function testNoEffectCardsNotCountedAsPlayable() {
   g.humanCanAct = true;
   g.human.hand = [];
   g.human.hp = 4;
-  g.players.forEach((p) => { p.hp = 4; });
+  g.players.forEach((p) => { p.hp = p.maxHp; });
   // 拿来吧你: 没人有手牌时没有合法目标
   let grab = g.makeCard('grab');
   g.human.hand = [grab];
@@ -897,6 +987,9 @@ async function run() {
   await testFinalDuelForcedEatSteal();
   await testFinalDuelStartsDuringDamagingCard();
   await testCardAndSkillEvents();
+  await testOriginalHeroHealth();
+  await testMarchTransformsAtLowHealth();
+  await testMarchReplaySkill();
   await testSparkleHiddenRoleAndDoll();
   await testSparkleFirstRoundIdentification();
   await testSparkleRevealsAtFinalDuelBeforeIdentification();

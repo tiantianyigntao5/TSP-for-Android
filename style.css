@@ -350,6 +350,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 .hero-detail-art { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 60%, rgba(101,87,235,.15), transparent 70%); border-radius: 20px; min-height: 100px; }
 .hero-detail-art img { width: 100%; max-height: 38vh; object-fit: contain; }
 .hero-bio { margin: 0 0 10px; font-size: 12px; line-height: 1.55; color: #62588d; }
+.hero-hp { margin: -3px 0 10px; font-size: 12px; line-height: 1.5; color: #4d4090; font-weight: 700; }
 .skill-box { margin: 0 0 8px; padding: 9px 11px; border-radius: 14px; background: rgba(255,255,255,.58); border: 1px solid rgba(101,87,235,.12); }
 .skill-box .s-name { font-size: 12px; font-weight: 900; color: #3a2a7b; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .skill-box .s-type { font-size: 9px; padding: 1px 6px; border-radius: 999px; background: rgba(101,87,235,.14); color: #5f4fa1; }

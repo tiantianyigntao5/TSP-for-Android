@@ -1,6 +1,6 @@
 {
   "name": "train-party-local",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "private": true,
   "description": "Fan-made offline local recreation of the Train Party card game.",
   "license": "MIT",

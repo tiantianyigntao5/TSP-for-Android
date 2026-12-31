@@ -20,7 +20,7 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
   const SETTINGS_KEY = 'train-party-local-v1';
-  const APP_VERSION = '1.5.7';
+  const APP_VERSION = '1.5.8';
   const REPLAY_DB_NAME = 'train_party_replays';
   const REPLAY_DB_VERSION = 1;
   const REPLAY_LIMIT = 20;
@@ -72,7 +72,11 @@
     });
   }
 
-  function heroFull(id) { return assetUrl('assets/img/full_' + id + '.png'); }
+  function heroFull(id) {
+    // 官方活动素材没有长夜月的 Q 版全身立绘，使用官方 Q 版头像作为变身立绘。
+    if (id === 'evernight') return assetUrl('assets/img/portrait_evernight.png');
+    return assetUrl('assets/img/full_' + id + '.png');
+  }
   function showScreen(name) {
     const ids = { start: 'screen-start', pick: 'screen-pick', replays: 'screen-replays', battle: 'screen-battle', result: 'screen-result', replay: 'screen-replay' };
     $$('.screen').forEach((s) => s.classList.add('hidden'));
@@ -358,11 +362,14 @@
         ' <span class="s-type">' + esc(s.type) + '</span></div><div class="s-desc">' + esc(ownText(s.desc)) + '</div></div>';
     }).join('');
     const ally = h.ally || {};
+    const active = state.game && state.game.players.find(function (p) { return p.heroId === heroId; });
+    const hpText = String(active ? active.maxHp : (h.maxHp || 4));
     const html = modalHead('PARTNER', h.name) +
       '<div class="hero-detail">' +
       '<div class="hero-detail-art"><img src="' + heroFull(h.id) + '" alt="' + esc(h.name) + '"></div>' +
       '<div>' +
       '<p class="hero-bio">' + esc(h.bio) + '</p>' +
+      '<p class="hero-hp">初始小点心：' + esc(hpText) + '</p>' +
       '<h4>角色技能</h4>' + skillHtml +
       '<h4>搭伙技</h4>' +
       '<div class="skill-box ally-box"><div class="s-name">' + esc(ally.name || '无') + '</div><div class="s-desc">' + esc(ownText(ally.desc || '')) + '</div></div>' +
@@ -904,6 +911,7 @@
         '<li>你被淘汰后会进入观战，不会立刻结算；等到只剩最后一人时再显示最终名次。</li>' +
         '<li>每回合包含判定阶段；抽到需要的判定牌时会显示在顶部并写入战报。归寂的【前方掉骰】在主动使用手牌（搭伙技可含妙妙盒）和被指定为掉点牌效果对象时翻开判定牌；被替换的牌沿用原使用者和原目标，且不会再次触发该技能。</li>' +
         '<li>场上有火花时，开局花火会顶替一名其他角色。被顶替者首轮不会失去小点心且仍使用原技能；首轮结束后进入指认阶段，每名存活玩家限猜一次。猜对者各摸 2 张牌，之后被顶替者变为花火，并获得【花火娃娃】与搭伙技【意外保险】。若最终对决在指认环节前到来，花火直接现身，不再进行指认。</li>' +
+        '<li>三月七首次只剩最后 1 点小点心时会立即变身为长夜月，并选择至多 3 名其他角色依次视为使用基础【吃】；她还能弃置 2 张手牌，让其他玩家刚结算完的手牌视作再次使用一次。</li>' +
         '<li>结算页可以打开当前「对局回放」：画面模式支持播放/暂停、逐帧、速度与进度条，时间线模式可按战报记录跳转。结算后会自动保存到本机回放库（最近 20 局）；首页「对局回放」可播放、改名、删除、清空，回放只保存在本机。</li>' +
         '<li>场上只剩两人时进入最终对决，开拓者的搭伙技变为【决战兵器】；被对手吃掉小点心后，结算结束会自动随机拿走对方 1 张手牌。</li>' +
         '</ul>' +
